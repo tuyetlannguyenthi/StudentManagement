@@ -19,7 +19,7 @@ namespace DBConnect.Controllers
             _context = context;
         }
 
-        // ✅ Lấy tất cả đơn hàng
+        // Get all orders
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Order>>> GetAll()
         {
@@ -32,7 +32,7 @@ namespace DBConnect.Controllers
             return Ok(orders);
         }
 
-        // ✅ Lấy đơn theo ID
+        // Get order by ID
         [HttpGet("{id:int}")]
         public async Task<ActionResult<Order>> Get(int id)
         {
@@ -48,49 +48,62 @@ namespace DBConnect.Controllers
             return Ok(order);
         }
 
-        // ✅ Tạo đơn hàng
+        // Create order
         [HttpPost]
         public async Task<ActionResult<Order>> Create([FromBody] Order order)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            if (!order.OrderDetails.Any())
+            if (order.OrderDetails == null || !order.OrderDetails.Any())
                 return BadRequest("Order must contain at least one item.");
 
             decimal total = 0;
 
-            foreach (var item in order.OrderDetails)
+            // Use transaction to ensure stock updates + order creation are atomic
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
+            try
             {
-                var product = await _context.Products.FindAsync(item.ProductId);
+                foreach (var item in order.OrderDetails)
+                {
+                    var product = await _context.Products.FindAsync(item.ProductId);
 
-                if (product == null)
-                    return BadRequest($"Product {item.ProductId} not found");
+                    if (product == null)
+                        return BadRequest($"Product {item.ProductId} not found");
 
-                if (item.Quantity <= 0)
-                    return BadRequest("Quantity must be greater than 0");
+                    if (item.Quantity <= 0)
+                        return BadRequest("Quantity must be greater than 0");
 
-                if (product.Quantity < item.Quantity)
-                    return BadRequest($"Not enough stock for product {product.Name}");
+                    if (product.Quantity < item.Quantity)
+                        return BadRequest($"Not enough stock for product {product.Name}");
 
-                // ✅ lấy giá từ DB (không tin client)
-                item.UnitPrice = product.Price;
+                    // Use current price from DB
+                    item.UnitPrice = product.Price;
 
-                // ✅ trừ kho
-                product.Quantity -= item.Quantity;
+                    // Decrease stock
+                    product.Quantity -= item.Quantity;
 
-                total += item.Quantity * item.UnitPrice;
+                    total += item.Quantity * item.UnitPrice;
+                }
+
+                order.Total = total;
+
+                _context.Orders.Add(order);
+                await _context.SaveChangesAsync();
+
+                await tx.CommitAsync();
+
+                return CreatedAtAction(nameof(Get), new { id = order.Id }, order);
             }
-
-            order.Total = total;
-
-            _context.Orders.Add(order);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(Get), new { id = order.Id }, order);
+            catch
+            {
+                await tx.RollbackAsync();
+                throw;
+            }
         }
 
-        // ✅ Xóa đơn hàng
+        // Delete order
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -101,7 +114,7 @@ namespace DBConnect.Controllers
             if (order == null)
                 return NotFound();
 
-            // ✅ hoàn lại kho khi xóa (optional nhưng nên có)
+            // restore stock
             foreach (var item in order.OrderDetails)
             {
                 var product = await _context.Products.FindAsync(item.ProductId);
@@ -117,7 +130,7 @@ namespace DBConnect.Controllers
             return NoContent();
         }
 
-        // ✅ Lấy đơn theo User
+        // Orders by user
         [HttpGet("user/{userId}")]
         public async Task<ActionResult<IEnumerable<Order>>> GetByUser(int userId)
         {
@@ -131,4 +144,4 @@ namespace DBConnect.Controllers
             return Ok(orders);
         }
     }
-}
+}   
