@@ -28,6 +28,8 @@ namespace DBConnect.Controllers
         {
             var products = await _context.Products
                 .Include(p => p.Category)
+                .Include(p => p.Rarity)
+                .Include(p => p.ProductImages) // 👈 Thêm dòng này
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -40,6 +42,7 @@ namespace DBConnect.Controllers
         {
             var product = await _context.Products
                 .Include(p => p.Category)
+                .Include(p => p.ProductImages) // 👈 Thêm dòng này
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -55,7 +58,9 @@ namespace DBConnect.Controllers
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
-
+            var rarityExists = await _context.Rarities.AnyAsync(r => r.Id == product.RarityId);
+            if (!rarityExists)
+                return BadRequest("Rarity does not exist");
             var categoryExists = await _context.Categories
                 .AnyAsync(c => c.Id == product.CategoryId);
 
@@ -154,6 +159,8 @@ namespace DBConnect.Controllers
             var products = await _context.Products
                 .Where(p => p.CategoryId == categoryId)
                 .Include(p => p.Category)
+                .Include(p => p.ProductImages)
+                .Include(p => p.Rarity)// 👈 Thêm dòng này
                 .AsNoTracking()
                 .ToListAsync();
 

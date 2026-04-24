@@ -241,11 +241,16 @@ namespace DBConnect.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<int>("RarityId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BrandId");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("RarityId");
 
                     b.ToTable("Products");
                 });
@@ -273,6 +278,26 @@ namespace DBConnect.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("ProductImages");
+                });
+
+            modelBuilder.Entity("DBConnect.Models.Rarity", b =>
+                {
+                    b.Property<int?>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int?>("Id"));
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Rarities");
                 });
 
             modelBuilder.Entity("DBConnect.Models.Review", b =>
@@ -305,32 +330,6 @@ namespace DBConnect.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Reviews");
-                });
-
-            modelBuilder.Entity("DBConnect.Models.Student", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("Birthday")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("StudentCode")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Students");
                 });
 
             modelBuilder.Entity("DBConnect.Models.User", b =>
@@ -504,13 +503,21 @@ namespace DBConnect.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("DBConnect.Models.Rarity", "Rarity")
+                        .WithMany("Products")
+                        .HasForeignKey("RarityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Category");
+
+                    b.Navigation("Rarity");
                 });
 
             modelBuilder.Entity("DBConnect.Models.ProductImage", b =>
                 {
                     b.HasOne("DBConnect.Models.Product", "Product")
-                        .WithMany()
+                        .WithMany("ProductImages")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -579,6 +586,13 @@ namespace DBConnect.Migrations
             modelBuilder.Entity("DBConnect.Models.Product", b =>
                 {
                     b.Navigation("CartItems");
+
+                    b.Navigation("ProductImages");
+                });
+
+            modelBuilder.Entity("DBConnect.Models.Rarity", b =>
+                {
+                    b.Navigation("Products");
                 });
 
             modelBuilder.Entity("DBConnect.Models.User", b =>

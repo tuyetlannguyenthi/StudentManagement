@@ -30,8 +30,17 @@ namespace DBConnect.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(Review r)
         {
+            var productExists = await _context.Products.AnyAsync(p => p.Id == r.ProductId);
+            if (!productExists)
+                return BadRequest("Product not found");
+
+            var userExists = await _context.Users.AnyAsync(u => u.Id == r.UserId);
+            if (!userExists)
+                return BadRequest("User not found");
+
             _context.Reviews.Add(r);
             await _context.SaveChangesAsync();
+
             return Ok(r);
         }
     }

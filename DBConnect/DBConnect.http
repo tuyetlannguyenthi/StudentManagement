@@ -1,4 +1,4 @@
-@DBConnect_HostAddress = http://localhost:5201
+@DBConnect_HostAddress = http://localhost:5273
 
 GET {{DBConnect_HostAddress}}/weatherforecast/
 Accept: application/json

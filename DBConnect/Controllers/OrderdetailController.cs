@@ -74,8 +74,11 @@ namespace DBConnect.Controllers
 
             if (order != null)
             {
-                order.Total = order.OrderDetails
-                    .Sum(d => d.Quantity * d.UnitPrice);
+                var orderDetails = await _context.OrderDetails
+    .Where(d => d.OrderId == detail.OrderId)
+    .ToListAsync();
+
+                order.Total = orderDetails.Sum(d => d.Quantity * d.UnitPrice);
             }
 
             await _context.SaveChangesAsync();

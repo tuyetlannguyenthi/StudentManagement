@@ -20,5 +20,8 @@ namespace DBConnect.Models
         public Category? Category { get; set; }
 
         public List<CartItem> CartItems { get; set; } = new List<CartItem>();
+        public List<ProductImage> ProductImages { get; set; } = new();
+        public int RarityId { get; set; }
+        public Rarity? Rarity { get; set; }
     }
 }
