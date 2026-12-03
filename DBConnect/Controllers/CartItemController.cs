@@ -43,7 +43,10 @@ namespace DBConnect.Controllers
 
             if (existingItem != null)
             {
-                existingItem.Quantity += item.Quantity;
+                var nextQty = existingItem.Quantity + item.Quantity;
+                if (product.Quantity < nextQty)
+                    return BadRequest("Not enough stock for the product");
+                existingItem.Quantity = nextQty;
             }
             else
             {
@@ -68,6 +71,12 @@ namespace DBConnect.Controllers
 
             if (updatedItem.Quantity <= 0)
                 return BadRequest("Quantity must be greater than 0");
+
+            var product = await _context.Products.FindAsync(item.ProductId);
+            if (product == null)
+                return BadRequest("Product does not exist");
+            if (updatedItem.Quantity > product.Quantity)
+                return BadRequest("Not enough stock for the product");
 
             item.Quantity = updatedItem.Quantity;
 
@@ -112,6 +121,12 @@ namespace DBConnect.Controllers
 
             if (item == null)
                 return NotFound();
+
+            var product = await _context.Products.FindAsync(item.ProductId);
+            if (product == null)
+                return BadRequest("Product does not exist");
+            if (item.Quantity + 1 > product.Quantity)
+                return BadRequest("Not enough stock for the product");
 
             item.Quantity += 1;
             await _context.SaveChangesAsync();

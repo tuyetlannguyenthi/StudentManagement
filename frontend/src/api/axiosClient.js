@@ -2,12 +2,21 @@
 import axios from "axios";
 
 const axiosClient = axios.create({
-  baseURL: "http://localhost:5201/api",
-  // headers: {
-  //   "Content-Type": "application/json",
-  // },
+  baseURL: "http://127.0.0.1:5201/api",
   withCredentials: false
 });
+
+axiosClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
 
 axiosClient.interceptors.response.use(
   (response) => response.data,

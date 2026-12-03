@@ -6,7 +6,7 @@ import AdminTable from "../../components/AdminTable";
 import Loading from "../../components/Loading";
 
 export default function Cart() {
-  const { data = [], loading: fetchLoading, refetch } = useFetch(cartApi.getAll, []);
+  const { data = [], loading: fetchLoading, refetch } = useFetch(cartApi.getAll);
   const { remove } = useCrud(cartApi);
 
   const handleDelete = async (id) => {

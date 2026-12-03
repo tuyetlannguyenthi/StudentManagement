@@ -13,13 +13,13 @@ export default function Address() {
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ userId: "", street: "", city: "", country: "" });
 
-  const { data = [], loading: fetchLoading, refetch } = useFetch(addressApi.getAll, []);
+  const { data = [], loading: fetchLoading, refetch } = useFetch(addressApi.getAll);
   const { create, update, remove, loading } = useCrud(addressApi);
 
   const handleEdit = (item) => {
     setEditItem(item);
-    setForm({ 
-        userId: item.userId || "", 
+    setForm({
+        userId: item.userId || "",
         street: item.street || "",
         city: item.city || "",
         country: item.country || ""
@@ -59,13 +59,13 @@ export default function Address() {
           <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Addresses</h1>
           <p style={{ color: "var(--text-muted)" }}>Manage customer delivery and billing addresses.</p>
         </div>
-        <button 
-          onClick={() => { setEditItem(null); setForm({ userId: "", street: "", city: "", country: "" }); setOpen(true); }} 
-          style={{ 
-            background: "var(--primary)", 
-            color: "white", 
-            padding: "12px 24px", 
-            borderRadius: 12, 
+        <button
+          onClick={() => { setEditItem(null); setForm({ userId: "", street: "", city: "", country: "" }); setOpen(true); }}
+          style={{
+            background: "var(--primary)",
+            color: "white",
+            padding: "12px 24px",
+            borderRadius: 12,
             fontWeight: 600,
             boxShadow: "0 4px 12px rgba(56, 189, 248, 0.3)"
           }}
@@ -83,7 +83,7 @@ export default function Address() {
 
       <Modal open={open} onClose={() => { setOpen(false); setEditItem(null); }}>
         <h2 style={{ marginBottom: 24, fontSize: 24 }}>{editItem ? "Edit Address" : "Add New Address"}</h2>
-        
+
         <FormInput
           label="User ID"
           placeholder="Enter User ID"
@@ -113,15 +113,15 @@ export default function Address() {
             />
         </div>
 
-        <button 
-            onClick={handleSave} 
-            disabled={loading} 
-            style={{ 
-                width: "100%", 
-                background: "var(--primary)", 
-                color: "white", 
-                padding: "14px", 
-                borderRadius: 12, 
+        <button
+            onClick={handleSave}
+            disabled={loading}
+            style={{
+                width: "100%",
+                background: "var(--primary)",
+                color: "white",
+                padding: "14px",
+                borderRadius: 12,
                 fontWeight: 600,
                 marginTop: 10,
                 opacity: loading ? 0.7 : 1

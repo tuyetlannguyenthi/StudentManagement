@@ -1,42 +1,20 @@
 import axiosClient from "./axiosClient";
 
 const productApi = {
-  // GET: api/product
-  getAll() {
-    return axiosClient.get("/product");
-  },
-
-  // GET: api/product/{id}
-  getById(id) {
-    return axiosClient.get(`/product/${id}`);
-  },
-
-  // GET: api/product/category/{categoryId}
-  getByCategory(categoryId) {
-    return axiosClient.get(`/product/category/${categoryId}`);
-  },
-
-  // POST: api/product
-  create(data) {
-    return axiosClient.post("/product", data);
-  },
-
-  // PUT: api/product/{id}
-  update(id, data) {
+  getAll: (params) => axiosClient.get("/product", { params }),
+  getAllAdmin: () => axiosClient.get("/product/admin"),
+  getById: (id) => axiosClient.get(`/product/${id}`),
+  getByCategory: (categoryId) => axiosClient.get(`/product/category/${categoryId}`),
+  getByBrand: (brandId) => axiosClient.get(`/product/brand/${brandId}`),
+  create: (formData) => axiosClient.post("/product", formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  update: (id, data) => {
+    if (data instanceof FormData) {
+      return axiosClient.post(`/product/${id}/update-form`, data, { headers: { "Content-Type": "multipart/form-data" } });
+    }
     return axiosClient.put(`/product/${id}`, data);
   },
-
-  // DELETE: api/product/{id}
-  delete(id) {
-    return axiosClient.delete(`/product/${id}`);
-  },
-
-  // DELETE: api/product/bulk
-  deleteMultiple(ids) {
-    return axiosClient.delete("/product/bulk", {
-      data: ids, // axios cần truyền body kiểu này cho DELETE
-    });
-  },
+  delete: (id) => axiosClient.delete(`/product/${id}`),
+  deleteMultiple: (ids) => axiosClient.delete("/product/bulk", { data: ids }),
 };
 
 export default productApi;

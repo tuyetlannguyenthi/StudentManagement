@@ -1,124 +1,122 @@
-import { useState } from "react";
-import reviewApi from "../../api/reviewApi";
-import useFetch from "../../hooks/useFetch";
-import useCrud from "../../hooks/useCrud";
-
-import AdminTable from "../../components/AdminTable";
-import Modal from "../../components/Modal";
-import Loading from "../../components/Loading";
+import { useState, useEffect } from "react";
+import axiosClient from "../../api/axiosClient";
 
 export default function Review() {
-  const [open, setOpen] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ rating: 5, comment: "" });
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedReview, setSelectedReview] = useState(null);
+  const [toast, setToast] = useState(null);
 
-  const { data = [], loading: fetchLoading, refetch } = useFetch(reviewApi.getAll, []);
-  const { update, remove, loading } = useCrud(reviewApi);
-
-  const handleEdit = (item) => {
-    setEditItem(item);
-    setForm({ 
-        rating: item.rating || 5, 
-        comment: item.comment || ""
-    });
-    setOpen(true);
+  const showToast = (msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
   };
 
-  const handleSave = async () => {
-    try {
-      await update(editItem.id, { ...editItem, ...form });
-      setOpen(false);
-      setEditItem(null);
-      refetch();
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  useEffect(() => {
+    axiosClient.get("/review")
+      .then(d => setItems(Array.isArray(d) ? d : []))
+      .catch(() => showToast("Không thể tải danh sách đánh giá", "error"))
+      .finally(() => setLoading(false));
+  }, []);
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this review?")) {
-      await remove(id);
-      refetch();
+    try {
+      await axiosClient.delete(`/review/${id}`);
+      setItems((prev) => prev.filter((x) => x.id !== id));
+      showToast("Đã xóa đánh giá!");
+    } catch {
+      showToast("Lỗi khi xóa", "error");
     }
   };
-
-  if (fetchLoading) return <Loading />;
 
   return (
     <div className="animate-fade-in">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32 }}>
-        <div>
-          <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Product Reviews</h1>
-          <p style={{ color: "var(--text-muted)" }}>Monitor and manage customer feedback.</p>
+      {toast && (
+        <div className={`toast toast-${toast.type}`}>
+          {toast.type === "success" ? "✅" : "❌"} {toast.msg}
         </div>
+      )}
+      <div style={{ marginBottom: 28 }}>
+        <h2 style={{ fontSize: 24, fontWeight: 800 }}>Quản lý Đánh giá</h2>
+        <p style={{ color: "var(--text-muted)" }}>Phản hồi từ khách hàng về sản phẩm</p>
       </div>
 
-      <AdminTable
-        columns={["id", "productId", "userId", "rating", "comment", "createdAt"]}
-        data={data.map(r => ({
-            ...r,
-            createdAt: new Date(r.createdAt).toLocaleDateString()
-        }))}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-      />
+      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Sản phẩm</th>
+              <th>Người dùng</th>
+              <th>Đánh giá</th>
+              <th>Bình luận</th>
+              <th>Ngày</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan={7} style={{ textAlign: "center", padding: 48 }}>Đang tải đánh giá...</td></tr>
+            ) : items.length === 0 ? (
+               <tr><td colSpan={7}><div className="empty-state">Chưa có đánh giá nào</div></td></tr>
+            ) : items.map(r => (
+              <tr key={r.id}>
+                <td>#{r.id}</td>
+                <td>{r.product?.name}</td>
+                <td>{r.user?.username}</td>
+                <td><span style={{ color: "#ffab00" }}>{"★".repeat(r.rating)}</span></td>
+                <td>{r.comment}</td>
+                <td>{r.createdAt ? new Date(r.createdAt).toLocaleString("vi-VN") : "—"}</td>
+                <td>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button className="btn btn-sm btn-outline" onClick={() => setSelectedReview(r)}>Xem</button>
+                    <button className="btn btn-sm btn-danger" onClick={() => handleDelete(r.id)}>Xóa</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      <Modal open={open} onClose={() => { setOpen(false); setEditItem(null); }}>
-        <h2 style={{ marginBottom: 24, fontSize: 24 }}>Edit Review</h2>
-        
-        <div style={{ marginBottom: 20 }}>
-            <label style={{ display: "block", marginBottom: 8, fontSize: 14, color: "var(--text-muted)" }}>Rating</label>
-            <select 
-                value={form.rating} 
-                onChange={(e) => setForm({ ...form, rating: Number(e.target.value) })}
-                style={{ 
-                    width: "100%", 
-                    background: "rgba(255,255,255,0.03)", 
-                    border: "1px solid var(--border)", 
-                    borderRadius: 8, 
-                    padding: "12px",
-                    color: "white"
-                }}
-            >
-                {[1,2,3,4,5].map(i => <option key={i} value={i}>{i} Stars</option>)}
-            </select>
+      {selectedReview && (
+        <div className="modal-overlay" onClick={() => setSelectedReview(null)}>
+          <div className="modal-content" style={{ maxWidth: 500 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">Chi tiết đánh giá</h3>
+              <button className="modal-close" onClick={() => setSelectedReview(null)}>✕</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+               <div style={{ display: "flex", alignItems: "center", gap: 16, background: "#f8fafc", padding: 16, borderRadius: 12 }}>
+                  <div style={{ width: 48, height: 48, borderRadius: "50%", background: "var(--primary)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>
+                    {selectedReview.user?.username?.[0]?.toUpperCase() || "?"}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800 }}>{selectedReview.user?.username}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>ID: #{selectedReview.userId}</div>
+                  </div>
+               </div>
+               <div>
+                  <div style={{ fontSize: 13, color: "var(--text-dim)", fontWeight: 700, marginBottom: 8 }}>SẢN PHẨM</div>
+                  <div style={{ fontWeight: 700, color: "var(--primary)" }}>{selectedReview.product?.name}</div>
+               </div>
+               <div>
+                  <div style={{ fontSize: 13, color: "var(--text-dim)", fontWeight: 700, marginBottom: 8 }}>ĐÁNH GIÁ</div>
+                  <div style={{ fontSize: 24, color: "#ffab00" }}>{"★".repeat(selectedReview.rating)}{"☆".repeat(5-selectedReview.rating)}</div>
+               </div>
+               <div>
+                  <div style={{ fontSize: 13, color: "var(--text-dim)", fontWeight: 700, marginBottom: 8 }}>BÌNH LUẬN</div>
+                  <div style={{ padding: 16, background: "#fcfdfe", border: "1px solid var(--border)", borderRadius: 12, lineHeight: 1.6 }}>
+                    {selectedReview.comment || "Không có bình luận."}
+                  </div>
+               </div>
+            </div>
+            <div className="modal-footer" style={{ marginTop: 24 }}>
+              <button className="btn btn-primary" onClick={() => setSelectedReview(null)} style={{ width: "100%" }}>Đóng</button>
+            </div>
+          </div>
         </div>
-
-        <div style={{ marginBottom: 20 }}>
-            <label style={{ display: "block", marginBottom: 8, fontSize: 14, color: "var(--text-muted)" }}>Comment</label>
-            <textarea 
-                value={form.comment} 
-                onChange={(e) => setForm({ ...form, comment: e.target.value })}
-                style={{ 
-                    width: "100%", 
-                    background: "rgba(255,255,255,0.03)", 
-                    border: "1px solid var(--border)", 
-                    borderRadius: 8, 
-                    padding: "12px",
-                    color: "white",
-                    minHeight: 100,
-                    outline: "none"
-                }}
-            />
-        </div>
-
-        <button 
-            onClick={handleSave} 
-            disabled={loading} 
-            style={{ 
-                width: "100%", 
-                background: "var(--primary)", 
-                color: "white", 
-                padding: "14px", 
-                borderRadius: 12, 
-                fontWeight: 600,
-                marginTop: 10,
-                opacity: loading ? 0.7 : 1
-            }}
-        >
-          {loading ? "Updating..." : "Update Review"}
-        </button>
-      </Modal>
+      )}
     </div>
   );
 }

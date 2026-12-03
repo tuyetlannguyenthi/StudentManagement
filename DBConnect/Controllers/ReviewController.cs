@@ -17,11 +17,27 @@ namespace DBConnect.Controllers
             _context = context;
         }
 
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var reviews = await _context.Reviews
+                .Include(r => r.Product)
+                .Include(r => r.User)
+                .AsNoTracking()
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+
+            return Ok(reviews);
+        }
+
         [HttpGet("product/{productId}")]
         public async Task<IActionResult> GetByProduct(int productId)
         {
             var reviews = await _context.Reviews
                 .Where(r => r.ProductId == productId)
+                .Include(r => r.Product)
+                .Include(r => r.User)
+                .OrderByDescending(r => r.CreatedAt)
                 .ToListAsync();
 
             return Ok(reviews);
@@ -42,6 +58,17 @@ namespace DBConnect.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(r);
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var review = await _context.Reviews.FindAsync(id);
+            if (review == null) return NotFound();
+
+            _context.Reviews.Remove(review);
+            await _context.SaveChangesAsync();
+            return NoContent();
         }
     }
 }

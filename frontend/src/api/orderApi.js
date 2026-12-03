@@ -25,6 +25,11 @@ const orderApi = {
   delete(id) {
     return axiosClient.delete(`/order/${id}`);
   },
+
+  // PATCH/PUT: update order status
+  updateStatus(id, status) {
+    return axiosClient.patch(`/order/${id}/status`, { status });
+  }
 };
 
 export default orderApi;

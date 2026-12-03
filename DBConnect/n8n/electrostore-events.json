@@ -1,0 +1,32 @@
+{
+  "name": "ElectroStore order and payment events",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "electrostore-events",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "16e4b734-32a8-498a-bc5d-62ef2c9491be",
+      "name": "Receive ElectroStore Events",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "electrostore-events"
+    }
+  ],
+  "connections": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6f3a5b74-6d3c-4c93-a8e3-d8e22ce52a0e",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

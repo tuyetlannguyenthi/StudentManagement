@@ -1,139 +1,115 @@
-import { useState } from "react";
-import rarityApi from "../../api/rarityApi";
-import useFetch from "../../hooks/useFetch";
-import useCrud from "../../hooks/useCrud";
+import { useState, useEffect } from "react";
+import axiosClient from "../../api/axiosClient";
 
-import AdminTable from "../../components/AdminTable";
-import Modal from "../../components/Modal";
-import FormInput from "../../components/FormInput";
-import Loading from "../../components/Loading";
+const raritiesApi = {
+  getAll: () => axiosClient.get("/rarity"),
+  create: (data) => axiosClient.post("/rarity", data),
+  update: (id, data) => axiosClient.put(`/rarity/${id}`, data),
+  delete: (id) => axiosClient.delete(`/rarity/${id}`),
+};
 
 export default function Rarity() {
-  const [open, setOpen] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ name: "", color: "#ffffff", weight: 1 });
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ id: 0, name: "" });
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  const { data = [], loading: fetchLoading, refetch } = useFetch(rarityApi.getAll, []);
-  const { create, update, remove, loading } = useCrud(rarityApi);
+  const showToast = (msg, type = "success") => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
 
-  const handleEdit = (item) => {
-    setEditItem(item);
-    setForm({ 
-        name: item.name || "", 
-        color: item.color || "#ffffff",
-        weight: item.weight || 1
-    });
-    setOpen(true);
+  const load = () => {
+    setLoading(true);
+    raritiesApi.getAll().then(d => setItems(Array.isArray(d) ? d : [])).finally(() => setLoading(false));
   };
 
+  useEffect(() => { load(); }, []);
+
   const handleSave = async () => {
+    if (!form.name.trim()) return;
+    setSaving(true);
     try {
-      if (editItem) {
-        await update(editItem.id, { ...form, id: editItem.id });
-      } else {
-        await create(form);
-      }
-      setOpen(false);
-      setEditItem(null);
-      setForm({ name: "", color: "#ffffff", weight: 1 });
-      refetch();
-    } catch (err) {
-      console.error(err);
-    }
+      if (form.id) await raritiesApi.update(form.id, form);
+      else await raritiesApi.create(form);
+      showToast("Thao tác thành công!");
+      setShowModal(false);
+      load();
+    } catch { showToast("Có lỗi xảy ra", "error"); }
+    finally { setSaving(false); }
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this rarity?")) {
-      await remove(id);
-      refetch();
-    }
+    try {
+      await raritiesApi.delete(id);
+      showToast("Đã xóa!");
+      load();
+    } catch { showToast("Không thể xóa", "error"); }
   };
-
-  if (fetchLoading) return <Loading />;
 
   return (
     <div className="animate-fade-in">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32 }}>
+      {toast && <div className={`toast toast-${toast.type}`}>{toast.msg}</div>}
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
         <div>
-          <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Rarities</h1>
-          <p style={{ color: "var(--text-muted)" }}>Define item rarity levels and colors.</p>
+          <h2 style={{ fontSize: 24, fontWeight: 800 }}>Quản lý độ hiếm</h2>
+          <p style={{ color: "var(--text-muted)" }}>{items.length} mức độ phân loại</p>
         </div>
-        <button 
-          onClick={() => { setEditItem(null); setForm({ name: "", color: "#ffffff", weight: 1 }); setOpen(true); }} 
-          style={{ 
-            background: "var(--primary)", 
-            color: "white", 
-            padding: "12px 24px", 
-            borderRadius: 12, 
-            fontWeight: 600,
-            boxShadow: "0 4px 12px rgba(56, 189, 248, 0.3)"
-          }}
-        >
-          + Add Rarity
+        <button onClick={() => { setForm({ id: 0, name: "" }); setShowModal(true); }} className="btn btn-primary">
+          + Thêm độ hiếm
         </button>
       </div>
 
-      <AdminTable
-        columns={["id", "name", "color", "weight"]}
-        data={data}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-      />
+      <div className="card" style={{ padding: 0, overflow: "hidden", maxWidth: 600 }}>
+        {loading ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: 40 }}><div className="loading-spinner" /></div>
+        ) : (
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th style={{ width: 80 }}>ID</th>
+                <th>Tên độ hiếm</th>
+                <th style={{ width: 140 }}>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map(r => (
+                <tr key={r.id}>
+                  <td>#{r.id}</td>
+                  <td><span className="badge badge-primary">{r.name}</span></td>
+                  <td>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button onClick={() => { setForm(r); setShowModal(true); }} className="btn btn-sm btn-outline">Sửa</button>
+                      <button onClick={() => handleDelete(r.id)} className="btn btn-sm btn-danger">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
 
-      <Modal open={open} onClose={() => { setOpen(false); setEditItem(null); }}>
-        <h2 style={{ marginBottom: 24, fontSize: 24 }}>{editItem ? "Edit Rarity" : "Add New Rarity"}</h2>
-        
-        <FormInput
-          label="Rarity Name"
-          placeholder="e.g. Legendary"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-        />
-
-        <div style={{ marginBottom: 20 }}>
-            <label style={{ display: "block", marginBottom: 8, fontSize: 14, color: "var(--text-muted)" }}>Color Accent</label>
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                <input 
-                    type="color" 
-                    value={form.color} 
-                    onChange={(e) => setForm({ ...form, color: e.target.value })}
-                    style={{ 
-                        width: 50, 
-                        height: 50, 
-                        padding: 0, 
-                        border: "none", 
-                        background: "none",
-                        cursor: "pointer"
-                    }}
-                />
-                <span style={{ fontSize: 14, color: "var(--text-muted)" }}>{form.color}</span>
+      {showModal && (
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="modal-content" style={{ maxWidth: 400 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">{form.id ? "Sửa độ hiếm" : "Thêm độ hiếm"}</h3>
+              <button className="modal-close" onClick={() => setShowModal(false)}>✕</button>
             </div>
+            <div className="form-group">
+              <label className="form-label">Tên độ hiếm</label>
+              <input className="form-control" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="VD: Premium, Standard..." />
+            </div>
+            <div className="modal-footer">
+              <button onClick={() => setShowModal(false)} className="btn btn-ghost">Hủy</button>
+              <button onClick={handleSave} disabled={saving} className="btn btn-primary">
+                {saving ? "Đang lưu..." : "Lưu lại"}
+              </button>
+            </div>
+          </div>
         </div>
-
-        <FormInput
-          label="Weight / Probability"
-          type="number"
-          value={form.weight}
-          onChange={(e) => setForm({ ...form, weight: Number(e.target.value) })}
-        />
-
-        <button 
-            onClick={handleSave} 
-            disabled={loading} 
-            style={{ 
-                width: "100%", 
-                background: "var(--primary)", 
-                color: "white", 
-                padding: "14px", 
-                borderRadius: 12, 
-                fontWeight: 600,
-                marginTop: 10,
-                opacity: loading ? 0.7 : 1
-            }}
-        >
-          {loading ? "Saving..." : (editItem ? "Update Rarity" : "Create Rarity")}
-        </button>
-      </Modal>
+      )}
     </div>
   );
 }

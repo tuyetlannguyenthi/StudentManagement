@@ -102,6 +102,16 @@ namespace DBConnect.Controllers
             var img = await _context.ProductImages.FindAsync(id);
             if (img == null) return NotFound();
 
+            if (!string.IsNullOrWhiteSpace(img.Url))
+            {
+                var filePath = Path.Combine(
+                    Directory.GetCurrentDirectory(),
+                    "wwwroot",
+                    img.Url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+                if (System.IO.File.Exists(filePath))
+                    System.IO.File.Delete(filePath);
+            }
+
             _context.ProductImages.Remove(img);
             await _context.SaveChangesAsync();
 

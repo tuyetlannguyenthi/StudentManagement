@@ -42,6 +42,10 @@ namespace DBConnect.Data
                 .Property(o => o.Total)
                 .HasColumnType("decimal(18,2)");
 
+            modelBuilder.Entity<Order>()
+                .Property(o => o.ShippingFee)
+                .HasColumnType("decimal(18,2)");
+
             modelBuilder.Entity<OrderDetail>()
                 .Property(od => od.UnitPrice)
                 .HasColumnType("decimal(18,2)");

@@ -1,29 +1,27 @@
 // src/hooks/useFetch.js
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
-export default function useFetch(apiFn, deps = []) {
+export default function useFetch(apiFn) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const res = await apiFn();
-
       const result = res?.data ?? res;
-
       setData(Array.isArray(result) ? result : []);
     } catch (err) {
-      console.log("Fetch error:", err);
+      console.error("Fetch error:", err);
       setData([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [apiFn]);
 
   useEffect(() => {
     fetchData();
-  }, deps);
+  }, [fetchData]);
 
   return { data, loading, refetch: fetchData };
 }

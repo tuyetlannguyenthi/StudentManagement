@@ -13,13 +13,13 @@ export default function Payment() {
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ method: "", status: "Active" });
 
-  const { data = [], loading: fetchLoading, refetch } = useFetch(paymentApi.getAll, []);
+  const { data = [], loading: fetchLoading, refetch } = useFetch(paymentApi.getAll);
   const { create, update, remove, loading } = useCrud(paymentApi);
 
   const handleEdit = (item) => {
     setEditItem(item);
-    setForm({ 
-        method: item.method || "", 
+    setForm({
+        method: item.method || "",
         status: item.status || "Active"
     });
     setOpen(true);
@@ -57,13 +57,13 @@ export default function Payment() {
           <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Payment Methods</h1>
           <p style={{ color: "var(--text-muted)" }}>Configure and manage accepted payment gateways.</p>
         </div>
-        <button 
-          onClick={() => { setEditItem(null); setForm({ method: "", status: "Active" }); setOpen(true); }} 
-          style={{ 
-            background: "var(--primary)", 
-            color: "white", 
-            padding: "12px 24px", 
-            borderRadius: 12, 
+        <button
+          onClick={() => { setEditItem(null); setForm({ method: "", status: "Active" }); setOpen(true); }}
+          style={{
+            background: "var(--primary)",
+            color: "white",
+            padding: "12px 24px",
+            borderRadius: 12,
             fontWeight: 600,
             boxShadow: "0 4px 12px rgba(56, 189, 248, 0.3)"
           }}
@@ -81,7 +81,7 @@ export default function Payment() {
 
       <Modal open={open} onClose={() => { setOpen(false); setEditItem(null); }}>
         <h2 style={{ marginBottom: 24, fontSize: 24 }}>{editItem ? "Edit Payment Method" : "Add New Payment Method"}</h2>
-        
+
         <FormInput
           label="Payment Method"
           placeholder="e.g. Credit Card, PayPal, Crypto"
@@ -91,14 +91,14 @@ export default function Payment() {
 
         <div style={{ marginBottom: 24 }}>
             <label style={{ display: "block", marginBottom: 8, fontSize: 14, color: "var(--text-muted)" }}>Status</label>
-            <select 
-                value={form.status} 
+            <select
+                value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
-                style={{ 
-                    width: "100%", 
-                    background: "rgba(255,255,255,0.03)", 
-                    border: "1px solid var(--border)", 
-                    borderRadius: 8, 
+                style={{
+                    width: "100%",
+                    background: "rgba(255,255,255,0.03)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
                     padding: "12px",
                     color: "white"
                 }}
@@ -109,15 +109,15 @@ export default function Payment() {
             </select>
         </div>
 
-        <button 
-            onClick={handleSave} 
-            disabled={loading} 
-            style={{ 
-                width: "100%", 
-                background: "var(--primary)", 
-                color: "white", 
-                padding: "14px", 
-                borderRadius: 12, 
+        <button
+            onClick={handleSave}
+            disabled={loading}
+            style={{
+                width: "100%",
+                background: "var(--primary)",
+                color: "white",
+                padding: "14px",
+                borderRadius: 12,
                 fontWeight: 600,
                 marginTop: 10,
                 opacity: loading ? 0.7 : 1

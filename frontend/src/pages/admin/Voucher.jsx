@@ -1,130 +1,189 @@
-import { useState } from "react";
-import voucherApi from "../../api/voucherApi";
-import useFetch from "../../hooks/useFetch";
-import useCrud from "../../hooks/useCrud";
-
-import AdminTable from "../../components/AdminTable";
-import Modal from "../../components/Modal";
-import FormInput from "../../components/FormInput";
-import Loading from "../../components/Loading";
+import { useState, useEffect } from "react";
+import axiosClient from "../../api/axiosClient";
 
 export default function Voucher() {
-  const [open, setOpen] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ code: "", discount: 0, expiryDate: "" });
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({
+    id: 0,
+    code: "",
+    discountValue: 0,
+    isPercentage: true,
+    expiryDate: "",
+    usageLimit: 1,
+    isActive: true,
+  });
+  const [toast, setToast] = useState(null);
+  const [delConfirm, setDelConfirm] = useState(null);
 
-  const { data = [], loading: fetchLoading, refetch } = useFetch(voucherApi.getAll, []);
-  const { create, update, remove, loading } = useCrud(voucherApi);
+  const showToast = (msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
 
-  const handleEdit = (item) => {
-    setEditItem(item);
-    setForm({ 
-        code: item.code || "", 
-        discount: item.discount || 0,
-        expiryDate: item.expiryDate ? item.expiryDate.split('T')[0] : ""
+  useEffect(() => {
+    axiosClient.get("/voucher")
+      .then(d => setItems(Array.isArray(d) ? d : []))
+      .catch(() => showToast("Không thể tải danh sách voucher", "error"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const openCreate = () => {
+    setForm({
+      id: 0,
+      code: "",
+      discountValue: 0,
+      isPercentage: true,
+      expiryDate: "",
+      usageLimit: 1,
+      isActive: true,
     });
-    setOpen(true);
+    setShowModal(true);
+  };
+
+  const openEdit = (v) => {
+    setForm({
+      id: v.id,
+      code: v.code || "",
+      discountValue: v.discountValue ?? 0,
+      isPercentage: v.isPercentage ?? true,
+      expiryDate: v.expiryDate ? String(v.expiryDate).slice(0, 10) : "",
+      usageLimit: v.usageLimit ?? 1,
+      isActive: v.isActive ?? true,
+    });
+    setShowModal(true);
+  };
+
+  const reload = async () => {
+    const d = await axiosClient.get("/voucher");
+    setItems(Array.isArray(d) ? d : []);
   };
 
   const handleSave = async () => {
-    try {
-      if (editItem) {
-        await update(editItem.id, { ...form, id: editItem.id });
-      } else {
-        await create(form);
-      }
-      setOpen(false);
-      setEditItem(null);
-      setForm({ code: "", discount: 0, expiryDate: "" });
-      refetch();
-    } catch (err) {
-      console.error(err);
+    const payload = {
+      code: form.code,
+      discountValue: Number(form.discountValue),
+      isPercentage: Boolean(form.isPercentage),
+      expiryDate: form.expiryDate || null,
+      usageLimit: Number(form.usageLimit),
+      isActive: Boolean(form.isActive),
+    };
+    if (form.id) {
+      await axiosClient.put(`/voucher/${form.id}`, payload);
+      showToast("Cập nhật voucher thành công!");
+    } else {
+      await axiosClient.post("/voucher", payload);
+      showToast("Tạo voucher thành công!");
     }
+    setShowModal(false);
+    await reload();
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this voucher?")) {
-      await remove(id);
-      refetch();
+    try {
+      await axiosClient.delete(`/voucher/${id}`);
+      showToast("Đã xóa voucher!");
+      setDelConfirm(null);
+      await reload();
+    } catch {
+      showToast("Không thể xóa voucher này", "error");
     }
   };
 
-  if (fetchLoading) return <Loading />;
-
   return (
     <div className="animate-fade-in">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32 }}>
-        <div>
-          <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Vouchers</h1>
-          <p style={{ color: "var(--text-muted)" }}>Manage discount codes and promotions.</p>
+      {toast && (
+        <div className={`toast toast-${toast.type}`}>
+          {toast.type === "success" ? "✅" : "❌"} {toast.msg}
         </div>
-        <button 
-          onClick={() => { setEditItem(null); setForm({ code: "", discount: 0, expiryDate: "" }); setOpen(true); }} 
-          style={{ 
-            background: "var(--primary)", 
-            color: "white", 
-            padding: "12px 24px", 
-            borderRadius: 12, 
-            fontWeight: 600,
-            boxShadow: "0 4px 12px rgba(56, 189, 248, 0.3)"
-          }}
-        >
-          + Add Voucher
-        </button>
+      )}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+        <div>
+          <h2 style={{ fontSize: 24, fontWeight: 800 }}>Quản lý Voucher</h2>
+          <p style={{ color: "var(--text-muted)" }}>Khuyến mãi và mã giảm giá</p>
+        </div>
+        <button className="btn btn-primary" onClick={openCreate}>+ Tạo Voucher mới</button>
       </div>
 
-      <AdminTable
-        columns={["id", "code", "discount", "expiryDate"]}
-        data={data.map(v => ({
-            ...v,
-            expiryDate: v.expiryDate ? new Date(v.expiryDate).toLocaleDateString() : "No expiry"
-        }))}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-      />
+      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Mã Code</th>
+              <th>Giảm giá</th>
+              <th>Hết hạn</th>
+              <th>Giới hạn dùng</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+               <tr><td colSpan={6} style={{ textAlign: "center", padding: 48 }}>Đang tải voucher...</td></tr>
+            ) : items.length === 0 ? (
+               <tr><td colSpan={6}><div className="empty-state">Chưa có voucher nào</div></td></tr>
+            ) : items.map(v => (
+              <tr key={v.id}>
+                <td><span className="badge badge-primary" style={{ fontSize: 14 }}>{v.code}</span></td>
+                <td>{v.isPercentage ? `${v.discountValue}%` : `${v.discountValue} VND`}</td>
+                <td>{v.expiryDate ? new Date(v.expiryDate).toLocaleDateString("vi-VN") : "—"}</td>
+                <td>{v.usageLimit}</td>
+                <td><span className={`badge ${v.isActive ? "badge-success" : "badge-danger"}`}>{v.isActive ? "Đang chạy" : "Tắt"}</span></td>
+                <td>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button className="btn btn-sm btn-outline" onClick={() => openEdit(v)}>Sửa</button>
+                    <button className="btn btn-sm btn-danger" onClick={() => setDelConfirm(v.id)}>Xóa</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      <Modal open={open} onClose={() => { setOpen(false); setEditItem(null); }}>
-        <h2 style={{ marginBottom: 24, fontSize: 24 }}>{editItem ? "Edit Voucher" : "Add New Voucher"}</h2>
-        
-        <FormInput
-          label="Voucher Code"
-          placeholder="e.g. SUMMER2024"
-          value={form.code}
-          onChange={(e) => setForm({ ...form, code: e.target.value })}
-        />
+      {showModal && (
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="modal-content" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">{form.id ? "Cập nhật voucher" : "Tạo voucher"}</h3>
+              <button className="modal-close" onClick={() => setShowModal(false)}>✕</button>
+            </div>
+            <div style={{ display: "grid", gap: 12 }}>
+              <input className="form-control" placeholder="Mã voucher" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+              <input className="form-control" type="number" placeholder="Giá trị giảm" value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} />
+              <select className="form-control" value={String(form.isPercentage)} onChange={(e) => setForm({ ...form, isPercentage: e.target.value === "true" })}>
+                <option value="true">Giảm theo %</option>
+                <option value="false">Giảm theo tiền</option>
+              </select>
+              <input className="form-control" type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
+              <input className="form-control" type="number" placeholder="Giới hạn lượt dùng" value={form.usageLimit} onChange={(e) => setForm({ ...form, usageLimit: e.target.value })} />
+              <select className="form-control" value={String(form.isActive)} onChange={(e) => setForm({ ...form, isActive: e.target.value === "true" })}>
+                <option value="true">Kích hoạt</option>
+                <option value="false">Tắt</option>
+              </select>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-outline" onClick={() => setShowModal(false)}>Hủy</button>
+              <button className="btn btn-primary" onClick={handleSave}>Lưu</button>
+            </div>
+          </div>
+        </div>
+      )}
 
-        <FormInput
-          label="Discount Amount (%)"
-          type="number"
-          placeholder="Enter discount percentage"
-          value={form.discount}
-          onChange={(e) => setForm({ ...form, discount: Number(e.target.value) })}
-        />
-
-        <FormInput
-          label="Expiry Date"
-          type="date"
-          value={form.expiryDate}
-          onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
-        />
-
-        <button 
-            onClick={handleSave} 
-            disabled={loading} 
-            style={{ 
-                width: "100%", 
-                background: "var(--primary)", 
-                color: "white", 
-                padding: "14px", 
-                borderRadius: 12, 
-                fontWeight: 600,
-                marginTop: 10,
-                opacity: loading ? 0.7 : 1
-            }}
-        >
-          {loading ? "Saving..." : (editItem ? "Update Voucher" : "Create Voucher")}
-        </button>
-      </Modal>
+      {delConfirm && (
+        <div className="modal-overlay" onClick={() => setDelConfirm(null)}>
+          <div className="modal-content" style={{ maxWidth: 400, textAlign: "center" }} onClick={e => e.stopPropagation()}>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
+            <h3 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>Xác nhận xóa?</h3>
+            <p style={{ color: "var(--text-muted)", marginBottom: 24 }}>Bạn có chắc muốn xóa voucher này?</p>
+            <div style={{ display: "flex", gap: 12 }}>
+              <button className="btn btn-outline" style={{ flex: 1 }} onClick={() => setDelConfirm(null)}>Hủy</button>
+              <button className="btn btn-danger" style={{ flex: 1 }} onClick={() => handleDelete(delConfirm)}>Xóa</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

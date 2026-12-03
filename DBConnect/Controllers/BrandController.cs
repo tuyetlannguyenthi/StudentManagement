@@ -32,6 +32,8 @@ namespace DBConnect.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(Brand model)
         {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            if (string.IsNullOrWhiteSpace(model.Name)) return BadRequest("Tên thương hiệu là bắt buộc.");
             _context.Brands.Add(model);
             await _context.SaveChangesAsync();
             return Ok(model);
@@ -42,9 +44,13 @@ namespace DBConnect.Controllers
         {
             var item = await _context.Brands.FindAsync(id);
             if (item == null) return NotFound();
+            if (string.IsNullOrWhiteSpace(model.Name)) return BadRequest("Tên thương hiệu là bắt buộc.");
 
             item.Name = model.Name;
             item.Description = model.Description;
+            item.LogoUrl = model.LogoUrl;
+            item.Country = model.Country;
+            item.Status = model.Status;
 
             await _context.SaveChangesAsync();
             return NoContent();
@@ -53,8 +59,12 @@ namespace DBConnect.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var item = await _context.Brands.FindAsync(id);
+            var item = await _context.Brands
+                .Include(b => b.Products)
+                .FirstOrDefaultAsync(b => b.Id == id);
             if (item == null) return NotFound();
+            if (item.Products.Any())
+                return BadRequest("Không thể xóa thương hiệu đang có sản phẩm.");
 
             _context.Brands.Remove(item);
             await _context.SaveChangesAsync();

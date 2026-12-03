@@ -13,13 +13,13 @@ export default function Brand() {
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ name: "", description: "", country: "" });
 
-  const { data = [], loading: fetchLoading, refetch } = useFetch(brandApi.getAll, []);
+  const { data = [], loading: fetchLoading, refetch } = useFetch(brandApi.getAll);
   const { create, update, remove, loading } = useCrud(brandApi);
 
   const handleEdit = (item) => {
     setEditItem(item);
-    setForm({ 
-        name: item.name || "", 
+    setForm({
+        name: item.name || "",
         description: item.description || "",
         country: item.country || ""
     });
@@ -58,13 +58,13 @@ export default function Brand() {
           <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Brands</h1>
           <p style={{ color: "var(--text-muted)" }}>Manage product brands and manufacturers.</p>
         </div>
-        <button 
-          onClick={() => { setEditItem(null); setForm({ name: "", description: "", country: "" }); setOpen(true); }} 
-          style={{ 
-            background: "var(--primary)", 
-            color: "white", 
-            padding: "12px 24px", 
-            borderRadius: 12, 
+        <button
+          onClick={() => { setEditItem(null); setForm({ name: "", description: "", country: "" }); setOpen(true); }}
+          style={{
+            background: "var(--primary)",
+            color: "white",
+            padding: "12px 24px",
+            borderRadius: 12,
             fontWeight: 600,
             boxShadow: "0 4px 12px rgba(56, 189, 248, 0.3)"
           }}
@@ -82,7 +82,7 @@ export default function Brand() {
 
       <Modal open={open} onClose={() => { setOpen(false); setEditItem(null); }}>
         <h2 style={{ marginBottom: 24, fontSize: 24 }}>{editItem ? "Edit Brand" : "Add New Brand"}</h2>
-        
+
         <FormInput
           label="Brand Name"
           placeholder="Enter brand name"
@@ -99,15 +99,15 @@ export default function Brand() {
 
         <div style={{ marginBottom: 20 }}>
             <label style={{ display: "block", marginBottom: 8, fontSize: 14, color: "var(--text-muted)" }}>Description</label>
-            <textarea 
-                value={form.description} 
+            <textarea
+                value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder="Enter brand description"
-                style={{ 
-                    width: "100%", 
-                    background: "rgba(255,255,255,0.03)", 
-                    border: "1px solid var(--border)", 
-                    borderRadius: 8, 
+                style={{
+                    width: "100%",
+                    background: "rgba(255,255,255,0.03)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
                     padding: "12px",
                     color: "white",
                     minHeight: 100,
@@ -116,15 +116,15 @@ export default function Brand() {
             />
         </div>
 
-        <button 
-            onClick={handleSave} 
-            disabled={loading} 
-            style={{ 
-                width: "100%", 
-                background: "var(--primary)", 
-                color: "white", 
-                padding: "14px", 
-                borderRadius: 12, 
+        <button
+            onClick={handleSave}
+            disabled={loading}
+            style={{
+                width: "100%",
+                background: "var(--primary)",
+                color: "white",
+                padding: "14px",
+                borderRadius: 12,
                 fontWeight: 600,
                 marginTop: 10,
                 opacity: loading ? 0.7 : 1

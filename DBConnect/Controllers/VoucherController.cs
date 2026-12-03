@@ -23,9 +23,29 @@ namespace DBConnect.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(Voucher v)
         {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            if (string.IsNullOrWhiteSpace(v.Code)) return BadRequest("Code là bắt buộc.");
             _context.Vouchers.Add(v);
             await _context.SaveChangesAsync();
             return Ok(v);
+        }
+
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(int id, Voucher model)
+        {
+            var v = await _context.Vouchers.FindAsync(id);
+            if (v == null) return NotFound();
+            if (string.IsNullOrWhiteSpace(model.Code)) return BadRequest("Code là bắt buộc.");
+
+            v.Code = model.Code;
+            v.DiscountValue = model.DiscountValue;
+            v.IsPercentage = model.IsPercentage;
+            v.ExpiryDate = model.ExpiryDate;
+            v.UsageLimit = model.UsageLimit;
+            v.IsActive = model.IsActive;
+
+            await _context.SaveChangesAsync();
+            return NoContent();
         }
 
         [HttpDelete("{id}")]

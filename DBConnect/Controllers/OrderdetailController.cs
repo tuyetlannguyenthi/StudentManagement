@@ -47,6 +47,11 @@ namespace DBConnect.Controllers
             if (detail == null)
                 return NotFound();
 
+            if (detail.Order == null ||
+                !string.Equals(detail.Order.Status, "Pending", StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(detail.Order.PaymentStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+                return Conflict("Only pending unpaid orders can be changed.");
+
             if (updated.Quantity <= 0)
                 return BadRequest("Quantity must be greater than 0");
 
@@ -75,10 +80,12 @@ namespace DBConnect.Controllers
             if (order != null)
             {
                 var orderDetails = await _context.OrderDetails
-    .Where(d => d.OrderId == detail.OrderId)
-    .ToListAsync();
+                    .Where(d => d.OrderId == detail.OrderId)
+                    .ToListAsync();
 
-                order.Total = orderDetails.Sum(d => d.Quantity * d.UnitPrice);
+                var subtotal = orderDetails.Sum(d => d.Quantity * d.UnitPrice);
+                order.ShippingFee = subtotal >= 500000m ? 0m : 30000m;
+                order.Total = subtotal + order.ShippingFee;
             }
 
             await _context.SaveChangesAsync();
@@ -98,6 +105,15 @@ namespace DBConnect.Controllers
             if (detail == null)
                 return NotFound();
 
+            if (detail.Order == null ||
+                !string.Equals(detail.Order.Status, "Pending", StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(detail.Order.PaymentStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+                return Conflict("Only pending unpaid orders can be changed.");
+
+            var remainingItems = await _context.OrderDetails.CountAsync(d => d.OrderId == detail.OrderId);
+            if (remainingItems <= 1)
+                return Conflict("An order must contain at least one item.");
+
             // 👉 hoàn lại kho
             if (detail.Product != null)
             {
@@ -113,9 +129,11 @@ namespace DBConnect.Controllers
             // 👉 update total
             if (order != null)
             {
-                order.Total = order.OrderDetails
+                var subtotal = order.OrderDetails
                     .Where(d => d.Id != id)
                     .Sum(d => d.Quantity * d.UnitPrice);
+                order.ShippingFee = subtotal >= 500000m ? 0m : 30000m;
+                order.Total = subtotal + order.ShippingFee;
             }
 
             await _context.SaveChangesAsync();

@@ -1,10 +1,13 @@
 ﻿using Microsoft.AspNetCore.Http;
+using System.ComponentModel.DataAnnotations;
 
 namespace DBConnect.Models
 {
     public class UploadProductImageRequest
     {
-        public IFormFile File { get; set; }
+        [Required]
+        public IFormFile File { get; set; } = null!;
+
         public int ProductId { get; set; }
     }
 }

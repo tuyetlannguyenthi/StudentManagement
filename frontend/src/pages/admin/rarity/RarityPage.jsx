@@ -19,7 +19,7 @@ export default function RarityPage() {
   });
 
   // GET ALL
-  const { data, loading, refetch } = useFetch(rarityApi.getAll, []);
+  const { data, loading, refetch } = useFetch(rarityApi.getAll);
 
   // CRUD
   const { create, update, remove, loading: crudLoading } =

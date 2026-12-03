@@ -1,4 +1,3 @@
-import reviewApi from "../../api/reviewApi"; // Wait, I should use wishlistApi
 import wishlistApi from "../../api/wishlistApi";
 import useFetch from "../../hooks/useFetch";
 import useCrud from "../../hooks/useCrud";
@@ -7,7 +6,7 @@ import AdminTable from "../../components/AdminTable";
 import Loading from "../../components/Loading";
 
 export default function Wishlist() {
-  const { data = [], loading: fetchLoading, refetch } = useFetch(wishlistApi.getAll, []);
+  const { data = [], loading: fetchLoading, refetch } = useFetch(wishlistApi.getAll);
   const { remove } = useCrud(wishlistApi);
 
   const handleDelete = async (id) => {

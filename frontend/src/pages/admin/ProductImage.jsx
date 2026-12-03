@@ -1,133 +1,141 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import productApi from "../../api/productApi";
 import productImageApi from "../../api/productImageApi";
-import useFetch from "../../hooks/useFetch";
-import useCrud from "../../hooks/useCrud";
 
-import AdminTable from "../../components/AdminTable";
-import Modal from "../../components/Modal";
-import FormInput from "../../components/FormInput";
-import Loading from "../../components/Loading";
+const BASE_URL = "http://127.0.0.1:5201";
 
 export default function ProductImage() {
-  const [open, setOpen] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ productId: "", url: "", isMain: false });
+  const [products, setProducts] = useState([]);
+  const [selectedProd, setSelectedProd] = useState("");
+  const [images, setImages] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [toast, setToast] = useState(null);
 
-  const { data = [], loading: fetchLoading, refetch } = useFetch(productImageApi.getAll, []);
-  const { create, update, remove, loading } = useCrud(productImageApi);
+  const showToast = (msg, type = "success") => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
 
-  const handleEdit = (item) => {
-    setEditItem(item);
-    setForm({ 
-        productId: item.productId || "", 
-        url: item.url || "",
-        isMain: item.isMain || false
-    });
-    setOpen(true);
+  useEffect(() => {
+    productApi.getAllAdmin().then(d => setProducts(Array.isArray(d) ? d : []));
+  }, []);
+
+  const loadImages = (id) => {
+    if (!id) { setImages([]); return; }
+    setLoading(true);
+    productImageApi.getByProduct(id)
+      .then(d => setImages(Array.isArray(d) ? d : []))
+      .finally(() => setLoading(false));
   };
 
-  const handleSave = async () => {
+  const handleSelect = (e) => {
+    const id = e.target.value;
+    setSelectedProd(id);
+    loadImages(id);
+  };
+
+  const handleUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file || !selectedProd) return;
+    setUploading(true);
     try {
-      if (editItem) {
-        await update(editItem.id, { ...form, id: editItem.id });
-      } else {
-        await create(form);
-      }
-      setOpen(false);
-      setEditItem(null);
-      setForm({ productId: "", url: "", isMain: false });
-      refetch();
-    } catch (err) {
-      console.error(err);
-    }
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("productId", selectedProd);
+      await productImageApi.upload(fd);
+      showToast("Tải ảnh lên thành công!");
+      loadImages(selectedProd);
+    } catch { showToast("Lỗi tải ảnh", "error"); }
+    finally { setUploading(false); e.target.value = ""; }
+  };
+
+  const handleSetMain = async (id) => {
+    try {
+      await productImageApi.setMain(id);
+      showToast("Đã đặt làm ảnh chính");
+      loadImages(selectedProd);
+    } catch { showToast("Thất bại", "error"); }
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to delete this image?")) {
-      await remove(id);
-      refetch();
-    }
+    try {
+      await productImageApi.delete(id);
+      showToast("Đã xóa ảnh");
+      loadImages(selectedProd);
+    } catch { showToast("Thất bại", "error"); }
   };
-
-  if (fetchLoading) return <Loading />;
 
   return (
     <div className="animate-fade-in">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32 }}>
-        <div>
-          <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Product Images</h1>
-          <p style={{ color: "var(--text-muted)" }}>Manage images for all products in the store.</p>
-        </div>
-        <button 
-          onClick={() => { setEditItem(null); setForm({ productId: "", url: "", isMain: false }); setOpen(true); }} 
-          style={{ 
-            background: "var(--primary)", 
-            color: "white", 
-            padding: "12px 24px", 
-            borderRadius: 12, 
-            fontWeight: 600,
-            boxShadow: "0 4px 12px rgba(56, 189, 248, 0.3)"
-          }}
-        >
-          + Add Image
-        </button>
+      {toast && <div className={`toast toast-${toast.type}`}>{toast.msg}</div>}
+
+      <div style={{ marginBottom: 28 }}>
+        <h2 style={{ fontSize: 24, fontWeight: 800, marginBottom: 8 }}>Quản lý thư viện ảnh</h2>
+        <p style={{ color: "var(--text-muted)" }}>Tải lên và quản lý hình ảnh cho từng sản phẩm</p>
       </div>
 
-      <AdminTable
-        columns={["id", "productId", "image", "url", "isMain"]}
-        data={data.map(img => ({
-            ...img,
-            image: img.url,
-            isMain: img.isMain ? "Main" : "Gallery"
-        }))}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-      />
+      <div className="card" style={{ marginBottom: 32 }}>
+        <div style={{ display: "flex", gap: 20, alignItems: "flex-end", flexWrap: "wrap" }}>
+          <div className="form-group" style={{ flex: 1, minWidth: 300, marginBottom: 0 }}>
+            <label className="form-label">Chọn sản phẩm để quản lý ảnh</label>
+            <select className="form-control" value={selectedProd} onChange={handleSelect}>
+              <option value="">-- Chọn sản phẩm --</option>
+              {products.map(p => <option key={p.id} value={p.id}>{p.name} (#{p.id})</option>)}
+            </select>
+          </div>
 
-      <Modal open={open} onClose={() => { setOpen(false); setEditItem(null); }}>
-        <h2 style={{ marginBottom: 24, fontSize: 24 }}>{editItem ? "Edit Image" : "Add New Image"}</h2>
-        
-        <FormInput
-          label="Product ID"
-          placeholder="Enter Product ID"
-          value={form.productId}
-          onChange={(e) => setForm({ ...form, productId: e.target.value })}
-        />
-
-        <FormInput
-          label="Image URL"
-          placeholder="Enter full image URL"
-          value={form.url}
-          onChange={(e) => setForm({ ...form, url: e.target.value })}
-        />
-
-        <div style={{ marginBottom: 20, display: "flex", alignItems: "center", gap: 10 }}>
-            <input 
-                type="checkbox" 
-                checked={form.isMain} 
-                onChange={(e) => setForm({ ...form, isMain: e.target.checked })}
-                id="isMain"
-            />
-            <label htmlFor="isMain" style={{ fontSize: 14, cursor: "pointer" }}>Set as main image</label>
+          <button
+            disabled={!selectedProd || uploading}
+            onClick={() => document.getElementById("img-up").click()}
+            className="btn btn-primary"
+            style={{ height: 46 }}
+          >
+            {uploading ? "Đang tải..." : "📁 Tải ảnh mới"}
+          </button>
+          <input id="img-up" type="file" hidden onChange={handleUpload} />
         </div>
+      </div>
 
-        <button 
-            onClick={handleSave} 
-            disabled={loading} 
-            style={{ 
-                width: "100%", 
-                background: "var(--primary)", 
-                color: "white", 
-                padding: "14px", 
-                borderRadius: 12, 
-                fontWeight: 600,
-                marginTop: 10,
-                opacity: loading ? 0.7 : 1
-            }}
-        >
-          {loading ? "Saving..." : (editItem ? "Update Image" : "Add Image")}
-        </button>
-      </Modal>
+      {!selectedProd ? (
+        <div className="empty-state">
+          <div className="empty-state-icon">🖼️</div>
+          <div className="empty-state-title">Chưa chọn sản phẩm</div>
+          <p className="empty-state-desc">Vui lòng chọn một sản phẩm ở trên để xem thư viện ảnh</p>
+        </div>
+      ) : loading ? (
+        <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><div className="loading-spinner" /></div>
+      ) : images.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon">📸</div>
+          <div className="empty-state-title">Sản phẩm chưa có ảnh</div>
+          <p className="empty-state-desc">Hãy nhấn nút &quot;Tải ảnh mới&quot; để thêm hình ảnh cho sản phẩm này</p>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 20 }}>
+          {images.map(img => {
+            const url = img.url?.startsWith("http") ? img.url : `${BASE_URL}${img.url}`;
+            return (
+              <div key={img.id} className="card" style={{ padding: 12, position: "relative" }}>
+                <div style={{ height: 180, borderRadius: 12, overflow: "hidden", background: "var(--bg-surface)", marginBottom: 12 }}>
+                  <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} onError={e => e.target.style.display="none"} />
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    disabled={img.isMain}
+                    onClick={() => handleSetMain(img.id)}
+                    className="btn btn-sm"
+                    style={{ flex: 1, background: img.isMain ? "var(--success)" : "rgba(0,212,255,0.1)", color: img.isMain ? "#050914" : "var(--primary)", border: img.isMain ? "none" : "1px solid rgba(0,212,255,0.2)" }}
+                  >
+                    {img.isMain ? "✓ Chính" : "Đặt chính"}
+                  </button>
+                  <button onClick={() => handleDelete(img.id)} className="btn btn-sm btn-danger" style={{ width: 40, padding: 0 }}>🗑️</button>
+                </div>
+                {img.isMain && (
+                   <div style={{ position: "absolute", top: 20, right: 20, background: "var(--success)", color: "#050914", fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 6 }}>MAIN</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
